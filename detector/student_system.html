@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student System</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; text-align: center; }
+    h1 { margin: 20px; }
+    #video { width: 300px; height: 220px; border: 2px solid black; border-radius: 8px; }
+    button { margin: 10px; padding: 10px 20px; background: #007BFF; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #0056b3; }
+    table { margin: 20px auto; border-collapse: collapse; width: 90%; background: white; }
+    th, td { border: 1px solid black; padding: 10px; text-align: center; }
+    img { width: 80px; height: 60px; border-radius: 5px; }
+    .delete-btn { background: red; padding: 5px 10px; border: none; border-radius: 3px; cursor: pointer; color: white; }
+    .delete-btn:hover { background: darkred; }
+  </style>
+</head>
+<body>
+  <h1>Student System</h1>
+
+  <video id="video" autoplay muted></video><br>
+  <input type="text" id="studentName" placeholder="Enter Student Name">
+  <input type="text" id="studentId" placeholder="Enter Student ID"><br>
+  <button onclick="captureStudent()">Add Student</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Snapshot</th>
+        <th>Name</th>
+        <th>ID</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="studentTable"></tbody>
+  </table>
+
+  <script>
+    const video = document.getElementById("video");
+    const studentTable = document.getElementById("studentTable");
+
+    // Load stored students
+    let students = JSON.parse(localStorage.getItem("students")) || [];
+    renderTable();
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+      } catch (err) {
+        alert("Camera access denied or not available!");
+      }
+    }
+
+    function captureStudent() {
+      const name = document.getElementById("studentName").value.trim();
+      const id = document.getElementById("studentId").value.trim();
+      if (!name || !id) {
+        alert("Please enter both name and ID.");
+        return;
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      const snapshot = canvas.toDataURL("image/png");
+
+      const student = { snapshot, name, id };
+      students.push(student);
+      localStorage.setItem("students", JSON.stringify(students));
+
+      renderTable();
+
+      document.getElementById("studentName").value = "";
+      document.getElementById("studentId").value = "";
+    }
+
+    function deleteStudent(index) {
+      if (confirm("Are you sure you want to delete this student?")) {
+        students.splice(index, 1);
+        localStorage.setItem("students", JSON.stringify(students));
+        renderTable();
+      }
+    }
+
+    function renderTable() {
+      studentTable.innerHTML = "";
+      students.forEach((student, index) => {
+        const row = `<tr>
+          <td><img src="${student.snapshot}" alt="snapshot"></td>
+          <td>${student.name}</td>
+          <td>${student.id}</td>
+          <td><button class="delete-btn" onclick="deleteStudent(${index})">Delete</button></td>
+        </tr>`;
+        studentTable.innerHTML += row;
+      });
+    }
+
+    startCamera();
+  </script>
+</body>
+</html>
